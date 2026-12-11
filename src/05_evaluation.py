@@ -207,25 +207,32 @@ def main():
 				plt.show()
 			plt.close()
 
-		# 3. SHAP Waterfall for top TP, FP, FN examples
+		# 3. SHAP Waterfall for the most confident TP, FP and lowest-scored FN
+		# errors rows are positions in X_test_lgb, so explain that exact row (not the SHAP sample).
 		errors = build_error_table(y_test, proba, frozen_threshold)
-		
-		for error_type in ["TP", "FP", "FN"]:
-			subset = errors[errors["error_type"] == error_type].head(1)
-			if len(subset) > 0:
-				idx = subset.index[0]
-				if idx < len(X_shap):
-					plt.figure()
-					shap.waterfall_plot(shap.Explanation(
-						values=shap_values[idx],
-						base_values=explainer.expected_value,
-						data=X_shap.iloc[idx],
-						feature_names=X_shap.columns
-					), show=False)
-					plt.savefig(eval_dir / f"shap_waterfall_{error_type}.png", dpi=180, bbox_inches="tight")
-					if show_plots:
-						plt.show()
-					plt.close()
+		base_value = explainer.expected_value
+		if np.ndim(base_value) > 0:
+			base_value = np.ravel(base_value)[-1]
+
+		for error_type, ascending in [("TP", False), ("FP", False), ("FN", True)]:
+			subset = errors[errors["error_type"] == error_type].sort_values("proba", ascending=ascending)
+			if len(subset) == 0:
+				continue
+			row = X_test_lgb.iloc[[subset.index[0]]]
+			row_shap = explainer.shap_values(row)
+			if isinstance(row_shap, list):
+				row_shap = row_shap[1]
+			plt.figure()
+			shap.waterfall_plot(shap.Explanation(
+				values=row_shap[0],
+				base_values=base_value,
+				data=row.iloc[0],
+				feature_names=list(row.columns),
+			), show=False)
+			plt.savefig(eval_dir / f"shap_waterfall_{error_type}.png", dpi=180, bbox_inches="tight")
+			if show_plots:
+				plt.show()
+			plt.close()
 
 		print("SHAP analysis complete: bar, dependence, waterfall plots")
 	except Exception as e:

@@ -26,23 +26,23 @@ Data prep highlights:
 - stratified split: train/val/test = 70/15/15
 - one-hot encoding for Type
 
-## Documented Holdout Result (Candidate A)
+## Holdout Result (Final LightGBM)
 
-The following values are retained from the project's documented Candidate A experiment; they are not production validation.
+Produced by `src/05_evaluation.py`: tuned LightGBM retrained on train+val, threshold chosen from 5-fold out-of-fold predictions on train+val and frozen before the single holdout run. These are experiment results on synthetic data, not production validation.
 
-Final frozen operating point (threshold = 0.19):
+Final frozen operating point (threshold = 0.28):
 - Recall: 0.9608
-- Precision: 0.2952
-- F1: 0.4516
-- PR-AUC: 0.9416
+- Precision: 0.3984
+- F1: 0.5632
+- PR-AUC: 0.9363
 
-Confusion/workload summary on holdout:
+Confusion/workload summary on holdout (1,500 rows):
 - TP: 49
-- FP: 117
+- FP: 74
 - FN: 2
-- TN: 1332
-- Alerts total: 166
-- False alerts per true catch: 2.39
+- TN: 1375
+- Alerts total: 123
+- False alerts per true catch: 1.51
 
 ## Simulated Client Decision
 
@@ -51,10 +51,10 @@ Simulated decision: Conditional Go for a hypothetical pilot (not a real pilot or
 Rationale:
 - Hard KPI met: recall is above 90%.
 - Risk appetite supports high recall (missed failures are costly).
-- Precision is below the preferred target band, so alert load needs operational control.
+- Precision (0.398) is just below the preferred 40-60% band, so alert load needs operational control.
 
 Hypothetical operating policy:
-- Mode A (High Recall): threshold 0.19 for safety-critical periods.
+- Mode A (High Recall): frozen threshold 0.28 for safety-critical periods.
 - Mode B (Capacity Managed): use a higher threshold chosen by planner capacity.
 - Daily output remains decision support; maintenance engineers keep final authority.
 
@@ -65,7 +65,7 @@ Proposed exit criteria for a hypothetical pilot (4-6 weeks):
 
 ## Proposed Next Steps
 
-1. Implement threshold scenario table on holdout (for example 0.19/0.22/0.25/0.28).
+1. Implement a threshold scenario table on out-of-fold predictions (for example 0.22/0.25/0.28/0.31); the holdout stays untouched.
 2. Choose Mode B threshold with Maintenance Manager using daily capacity limits.
 3. Add subgroup checks by Type and drift checks train vs validation/test.
 4. Add explainability summary for top alerts.
